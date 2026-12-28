@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.10 — 2026-11-06
+- **An MCP client configuration named `.grok/config.toml` is never a contract**, as in `@coderifts/contract-path` (`contract-write.cjs:69`, app commit `2c7f503e`, P65). `src/contract-path.js:25` `MCP_CLIENT_CONFIG` gains the `|\.grok\/config\.toml` alternative; before, the pattern lacked it and `test/contract-path-mirror.test.js:48` (MIRROR) was red against the package.
+- **Vendored core: receipt-verifier v1.0.3 → v1.2.1 (signed tag, peeled `e1a346b`).** `src/verify.js` and `src/verify-grant.js` are byte copies of the tag; the other ten pinned `.js` files were already byte-identical to it, `receipt-from-commit.js` included (`src/VENDOR.sha256`). The verdict changes this brings, by the receipt-verifier release that made them: 1.1.1 a v1–v3 receipt is not authorization (P66) and a non-string signed field is `MALFORMED`; 1.1.4 a receipt verified beside an envelope must be v4; 1.1.5 Ed25519 only, and the result names the key that verified; 1.1.6 `--as-of` audit evaluation, and expiry applies under a retired key; 1.1.7 strict JSON parse (duplicate keys, lone surrogates, non-finite numbers are `MALFORMED`), and in `verify-grant.js` a grant whose key has `revoked_at` refuses at every instant and grant bodies are parsed strictly; 1.1.8 an `--as-of` instant before the receipt's `ts` is `NOT_YET_VALID_AT_AS_OF`; 1.2.0 the RECEIPT_FORMAT §7.1 key-status order — a revoked key is `REVOKED_KEY` at every signing time (with `compromised_at` in the result) and wins over `retired_at`, `REVOKED_KEY_UNDECIDABLE` is withdrawn, and a retired key signed before `retired_at` with no time anchor is `RETIRED_KEY_UNANCHORED`: **valid:true → valid:false** (was `RETIRED_KEY_VALID_AT_ISSUE`). The xlang corpus is regenerated with the receipt-verifier generator.
+
 ## 0.11.9 — 2026-10-12
 - **Sends control-plane artifacts; v4-only receipts; a control-plane-only diff can now go green with two bound approvals and red without them.** For every changed control-plane path the authorize request carries `{ id, type: "control_plane", before, after }` beside any contract artifacts. Paths come from `git diff -z --no-renames --name-only <base> <head>`, so a rename is a delete of the old path plus an add of the new one. Keys and signing material under `.coderifts/keys/`, `.coderifts/trust/`, `.coderifts/signing/`, and `.pem`/`.pub` under `.coderifts/` are sent as the path only (`before` and `after` are `""`); the file text is not read. The list is `src/control-plane.js`, the same list as coderifts-app `src/mergegate/control-plane.js` lines 58-100 (read 2026-10-12): top-level `.github/workflows/*.yml|yaml`, `.coderifts.yml`/`.yaml`, those key paths, `.coderifts/audit.yml|yaml`, `coderifts-audit.yml|yaml`, `keyring/pinned-keys.json`, a root `action.yml|yaml`, and `.github/actions/**`. A request missing `preflight_mode: authorize`, `repository`, `base`, `head`, or `operation: merge` is not sent (`invalid_context`, and the summary names the slot). The issued receipt is still judged by `judgeReceipt` (four-slot binding, v4-only). `REQUIRE_APPROVAL` or `BLOCK` is `receipt_not_allow`, and the title carries `CONTROL_PLANE_CHANGE`.
 
@@ -236,7 +240,7 @@ could verify.
 The optional `monitoring-delivery` input is therefore how evidence becomes
 reachable: it is the guard ≥8.4.0 observation JSON the workflow supplies, **not**
 a keyring-verified token. Do not read a pass under this flag as "the sink was
-cryptographically proven." The missing next tétel is a signed
+cryptographically proven." The missing next item is a signed
 monitoring-delivery attestation (or a guard-outcome envelope) that this gate
 can verify offline with the pinned keyring.
 
